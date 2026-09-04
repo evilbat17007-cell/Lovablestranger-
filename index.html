@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Little Box of Goodies</title>
+<meta name="theme-color" content="#D8CBB0">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<style>
+  :root{
+    --kraft:#C9A876;
+    --paper:#F7F4EE;
+    --ink:#2A2118;
+    --red:#B23A2E;
+    --grey:#8a8378;
+    --line:#d8d2c4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--kraft);
+    background-image:radial-gradient(rgba(0,0,0,0.04) 1px, transparent 1px);
+    background-size:3px 3px;
+    color:var(--ink);
+    font-family:'Work Sans', sans-serif;
+    min-height:100vh;
+    padding:24px 12px 60px;
+    display:flex;
+    justify-content:center;
+  }
+  .stack{width:100%; max-width:520px;}
+  .mono{font-family:'Space Mono', monospace;}
+
+  /* shipping label */
+  .label{
+    background:#fff;
+    border:2px solid var(--ink);
+    border-radius:2px;
+    margin-bottom:22px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.25);
+    position:relative;
+    overflow:hidden;
+  }
+  .label-head{
+    background:var(--ink);
+    color:#fff;
+    padding:12px 16px;
+    font-size:20px;
+    letter-spacing:2px;
+    font-weight:700;
+  }
+  .label-body{padding:18px 20px;}
+  .label-row{margin-bottom:14px;}
+  .label-row .tag{font-size:12px; letter-spacing:2px; font-weight:700; color:var(--ink); margin-bottom:4px;}
+  .label-row input{
+    width:100%; border:none; border-bottom:1px dashed var(--grey);
+    font-size:20px; font-family:'Space Mono',monospace; color:var(--ink);
+    padding:4px 2px; background:transparent;
+  }
+  .label-row input:focus{outline:none; border-bottom-color:var(--red);}
+  .stamp{
+    position:absolute; top:14px; right:14px;
+    border:2px solid var(--red); color:var(--red);
+    padding:8px 10px; border-radius:6px;
+    font-size:11px; text-align:center; line-height:1.3;
+    transform:rotate(8deg); font-weight:700;
+    font-family:'Space Mono',monospace;
+  }
+  .barcode{
+    border-top:2px solid var(--ink);
+    padding:14px 20px;
+    text-align:center;
+  }
+  .barcode .bars{
+    height:36px;
+    background:repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 8px);
+    margin-bottom:6px;
+  }
+  .barcode .num{font-size:12px; letter-spacing:2px;}
+
+  /* goodies card */
+  .card{
+    background:var(--paper);
+    border-radius:2px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.2);
+    padding:28px 20px 20px;
+    margin-bottom:22px;
+  }
+  h1{font-size:26px; text-align:center; margin:0 0 4px; letter-spacing:1px;}
+  .sub{text-align:center; color:var(--grey); font-size:13px; margin:0 0 18px;}
+  .stampline{
+    display:block; margin:0 auto 18px; width:fit-content;
+    border:2px solid var(--red); color:var(--red);
+    padding:8px 20px; border-radius:6px; font-weight:700;
+    font-size:15px; transform:rotate(-2deg);
+  }
+  .tableline{display:flex; justify-content:space-between; font-size:11px; letter-spacing:2px; color:var(--grey); padding-bottom:8px; border-bottom:2px solid var(--ink); margin-bottom:16px;}
+
+  .goodies{display:grid; grid-template-columns:1fr 1fr; gap:34px 12px;}
+  .goodie{text-align:center; cursor:pointer; user-select:none; position:relative;}
+  .goodie::before{
+    content:"";
+    position:absolute;
+    left:50%; top:110px;
+    width:64px; height:12px;
+    background:radial-gradient(ellipse at center, rgba(40,25,10,0.3) 0%, rgba(40,25,10,0.12) 55%, transparent 75%);
+    transform:translateX(-50%);
+    filter:blur(2px);
+    z-index:0;
+    animation:shadowpulse 4.5s ease-in-out infinite;
+  }
+  @keyframes shadowpulse{
+    0%,100%{ transform:translateX(-50%) scale(1); opacity:1; }
+    50%{ transform:translateX(-50%) scale(0.82); opacity:.6; }
+  }
+  .goodie .icon{
+    width:120px; height:128px; margin:0 auto 12px;
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:10px 10px 22px;
+    position:relative; z-index:1;
+    background:#fdfbf6;
+    border:1px solid #e4dcc6;
+    border-radius:2px;
+    box-shadow:0 10px 16px rgba(30,20,10,0.28), inset 0 0 0 1px rgba(255,255,255,0.6);
+    filter:sepia(0.18) saturate(1.05);
+    transition:filter .15s ease;
+    animation:floaty 4.5s ease-in-out infinite;
+    transform-origin:50% 60%;
+  }
+  .goodie:nth-child(4n+1) .icon{ --r1:-3deg; --r2:2deg; animation-delay:0s; animation-duration:4.2s; }
+  .goodie:nth-child(4n+2) .icon{ --r1:2deg; --r2:-2.5deg; animation-delay:.6s; animation-duration:5s; }
+  .goodie:nth-child(4n+3) .icon{ --r1:-1.5deg; --r2:2.5deg; animation-delay:1.1s; animation-duration:4.6s; }
+  .goodie:nth-child(4n+4) .icon{ --r1:2.5deg; --r2:-1.5deg; animation-delay:.3s; animation-duration:5.3s; }
+  @keyframes floaty{
+    0%   { transform: translateY(0)    rotate(var(--r1,0deg)); }
+    50%  { transform: translateY(-7px) rotate(var(--r2,0deg)); }
+    100% { transform: translateY(0)    rotate(var(--r1,0deg)); }
+  }
+  .goodie .icon svg{width:100px; height:82px; display:block;}
+  .goodie:active .icon{animation-play-state:paused; box-shadow:0 4px 6px rgba(30,20,10,0.3), inset 0 0 0 1px rgba(255,255,255,0.6); transform:scale(0.93) rotate(0deg) !important;}
+  .goodie.added .icon{box-shadow:0 10px 16px rgba(178,58,46,0.4), inset 0 0 0 1px rgba(255,255,255,0.6), 0 0 0 2px var(--red);}
+  .goodie .name{font-size:14px; font-weight:700; font-family:'Space Mono',monospace; letter-spacing:.5px;}
+  .goodie .name::before{content:"+ "; color:var(--ink);}
+  .goodie.added .name{color:var(--red);}
+  .goodie.added .name::before{content:"✓ "; color:var(--red);}
+
+  /* recipient icon grid uses pill labels instead of the "+ " add labels */
+  .goodie.pill-mode .name{display:none;}
+  .pill-label{
+    background:#fff; border-radius:999px; padding:6px 18px; font-size:13px;
+    font-weight:700; color:var(--red); box-shadow:0 3px 6px rgba(0,0,0,0.15);
+    display:inline-block; margin-top:2px; font-family:'Space Mono',monospace;
+  }
+
+  /* cart */
+  .cart-title{display:flex; justify-content:space-between; font-size:11px; letter-spacing:2px; color:var(--grey); border-top:2px dashed var(--line); margin-top:20px; padding-top:14px;}
+  .cart-list{margin:10px 0 0; padding:0; list-style:none;}
+  .cart-list li{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed var(--line); font-size:14px;}
+  .cart-empty{color:var(--grey); font-size:13px; padding:10px 0;}
+
+  .next-btn{
+    width:100%; margin-top:18px; padding:15px;
+    background:var(--red); color:#fff; border:none; border-radius:6px;
+    font-family:'Space Mono',monospace; font-size:14px; letter-spacing:2px;
+    text-transform:uppercase; cursor:pointer; text-align:center;
+  }
+  .next-btn:disabled{opacity:.4;}
+  a.next-btn{display:block; text-decoration:none; box-sizing:border-box;}
+
+  .field-error{color:var(--red); font-size:12px; min-height:16px; margin:0 0 6px;}
+
+  /* checkout card */
+  .checkout-actions button{
+    width:100%; padding:15px; margin-bottom:10px;
+    border-radius:6px; font-family:'Space Mono',monospace; font-size:14px;
+    letter-spacing:1px; cursor:pointer; border:2px solid var(--red);
+  }
+  .btn-primary{background:var(--red); color:#fff;}
+  .btn-secondary{background:transparent; color:var(--red);}
+  .link-out{
+    margin-top:14px; padding:12px; background:#fff; border:1px dashed var(--grey);
+    border-radius:6px; font-size:12px; display:none;
+  }
+  .link-out.show{display:block;}
+  .copy-btn{
+    width:100%; padding:12px; background:var(--red); color:#fff; border:none;
+    border-radius:6px; font-family:'Space Mono',monospace; font-size:13px;
+    letter-spacing:1px; cursor:pointer;
+  }
+  .copy-btn:active{opacity:.85;}
+
+  /* modal */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(20,15,10,0.5);
+    display:none; align-items:center; justify-content:center; padding:20px; z-index:50;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{
+    background:var(--paper); border-radius:8px; padding:26px 22px;
+    width:100%; max-width:420px; position:relative;
+    max-height:85vh; overflow-y:auto;
+  }
+  .modal h2{font-size:18px; margin:0 0 16px; color:var(--red); letter-spacing:1px;}
+  .modal .close{position:absolute; top:14px; right:16px; font-size:22px; cursor:pointer; color:var(--grey); background:none; border:none;}
+  .modal label{font-size:12px; letter-spacing:1px; color:var(--grey); display:block; margin-bottom:6px;}
+  .modal input[type=text], .modal textarea{
+    width:100%; border:1px solid var(--line); border-radius:6px; padding:10px;
+    font-family:'Work Sans',sans-serif; font-size:14px; margin-bottom:16px; background:#fff;
+  }
+  .modal textarea{min-height:90px; resize:vertical;}
+  .modal-actions{display:flex; gap:10px;}
+  .modal-actions button{flex:1; padding:12px; border-radius:6px; font-size:13px; cursor:pointer; font-family:'Work Sans',sans-serif;}
+  .modal-add{background:#f2e3da; color:var(--red); border:2px solid var(--red); font-weight:600;}
+  .modal-cancel{background:#fbf9f4; color:var(--ink); border:2px solid var(--line); font-weight:600;}
+  .upload-btn{
+    display:block; text-align:center; padding:12px; margin-bottom:10px;
+    background:#fff; border:1px dashed var(--grey); border-radius:6px;
+    font-size:13px; cursor:pointer; color:var(--ink);
+  }
+  .upload-btn:active{background:var(--paper);}
+
+  /* recording UI */
+  .record-track{
+    height:44px; border:2px dashed var(--red); border-radius:8px; margin-bottom:14px;
+    background:repeating-linear-gradient(90deg, rgba(178,58,46,0.18) 0 6px, transparent 6px 14px);
+  }
+  .record-btn{
+    padding:12px 22px; background:#f2e3da; border:2px solid var(--red); color:var(--red);
+    border-radius:6px; font-family:'Work Sans',sans-serif; font-weight:600; cursor:pointer;
+  }
+
+  /* view-only content (recipient side) */
+  .view-text{white-space:pre-wrap; font-size:15px; line-height:1.55;}
+  .view-caption{font-size:12px; color:var(--grey); margin-top:8px;}
+  .link-card{
+    display:block; text-align:center; padding:14px; background:var(--red); color:#fff;
+    border-radius:6px; text-decoration:none; font-family:'Space Mono',monospace; font-size:13px;
+  }
+
+  /* "you've got mail" landing */
+  .box-scene{text-align:center; padding:30px 0 10px;}
+  .box-illustration{cursor:pointer; display:inline-block;}
+  .box-illustration svg{width:210px; height:auto; filter:drop-shadow(0 14px 18px rgba(0,0,0,0.3));}
+  .box-scene h1{margin-top:26px;}
+  .tap-hint{color:var(--red); margin-top:12px; font-size:13px; letter-spacing:1px; cursor:pointer;}
+
+  footer{text-align:center; margin-top:10px; font-size:11px; color:rgba(0,0,0,0.4);}
+</style>
+</head>
+<body>
+<div class="stack" id="app"></div>
+<footer class="mono">A LITTLE BOX OF GOODIES · made with care</footer>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="close" id="modalClose">&times;</button>
+    <h2 id="modalTitle">ADD NOTE</h2>
+    <div id="modalBody"></div>
+    <div class="modal-actions" id="modalActions">
+      <button class="modal-add" id="modalAdd">Add to package</button>
+      <button class="modal-cancel" id="modalCancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ITEM_TYPES = [
+  {id:'note', icon:'📝', name:'Note', field:'textarea', placeholder:'write something...'},
+  {id:'photo', icon:'📷', name:'Photo', field:'photoCombo'},
+  {id:'song', icon:'💿', name:'Song', field:'songCombo'},
+  {id:'video', icon:'📹', name:'Video', field:'videoCombo'},
+  {id:'gift', icon:'🎁', name:'Gift', field:'giftCombo'},
+  {id:'voice', icon:'🎙️', name:'Voice', field:'record'},
+  {id:'drawing', icon:'✏️', name:'Drawing', field:'text', placeholder:'describe your drawing...'},
+  {id:'location', icon:'🗺️', name:'Location', field:'text', placeholder:'a place that matters...'},
+  {id:'coupon', icon:'🎫', name:'Coupon', field:'text', placeholder:'coupon for...'},
+  {id:'news', icon:'📰', name:'News', field:'textarea', placeholder:'share some news...'},
+];
+
+/* hand-illustrated "still life" style icons, echoing photographed keepsakes */
+const ICON_SVGS = {
+  note: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+    <rect x="14" y="46" width="92" height="34" rx="5" fill="#93B99A"/>
+    <rect x="14" y="46" width="92" height="8" fill="#7FA687"/>
+    <rect x="22" y="30" width="76" height="18" rx="3" fill="#A9CBA9"/>
+    <rect x="17" y="18" width="86" height="13" rx="6" fill="#26241F"/>
+    <rect x="17" y="18" width="86" height="4" rx="2" fill="#3a3730"/>
+    <g fill="#26241F">
+      <circle cx="30" cy="58" r="3.4"/><circle cx="40" cy="58" r="3.4"/><circle cx="50" cy="58" r="3.4"/>
+      <circle cx="60" cy="58" r="3.4"/><circle cx="70" cy="58" r="3.4"/><circle cx="80" cy="58" r="3.4"/><circle cx="90" cy="58" r="3.4"/>
+      <circle cx="34" cy="67" r="3.4"/><circle cx="44" cy="67" r="3.4"/><circle cx="54" cy="67" r="3.4"/>
+      <circle cx="64" cy="67" r="3.4"/><circle cx="74" cy="67" r="3.4"/><circle cx="84" cy="67" r="3.4"/>
+    </g>
+    <rect x="44" y="74" width="32" height="6" rx="3" fill="#26241F"/>
+  </svg>`,
+  photo: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+    <rect x="12" y="30" width="96" height="55" rx="8" fill="#3B3B3E"/>
+    <rect x="12" y="30" width="96" height="11" rx="5" fill="#57575c"/>
+    <rect x="20" y="16" width="20" height="16" rx="3" fill="#57575c"/>
+    <circle cx="60" cy="60" r="24" fill="#141416"/>
+    <circle cx="60" cy="60" r="17" fill="#2b2b30"/>
+    <circle cx="60" cy="60" r="9" fill="#0c0c0e"/>
+    <circle cx="60" cy="60" r="9" fill="url(#lensShine)"/>
+    <circle cx="96" cy="40" r="4" fill="#c9843f"/>
+    <rect x="16" y="34" width="10" height="4" rx="2" fill="#c9c9c9"/>
+    <defs><radialGradient id="lensShine" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#6a8fae"/><stop offset="60%" stop-color="#111"/>
+    </radialGradient></defs>
+  </svg>`,
+  song: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="60" cy="52" r="42" fill="url(#cdGrad)"/>
+    <circle cx="60" cy="52" r="42" fill="none" stroke="#d8d8d8" stroke-width="0.5"/>
+    <circle cx="60" cy="52" r="12" fill="#eceae4"/>
+    <circle cx="60" cy="52" r="12" fill="none" stroke="#9a958a" stroke-width="1"/>
+    <circle cx="60" cy="52" r="4" fill="#fff"/>
+    <path d="M28,30 A40,40 0 0,1 92,30" stroke="rgba(255,255,255,0.6)" stroke-width="3" fill="none"/>
+    <defs><linearGradient id="cdGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cfd6da"/>
+      <stop offset="28%" stop-color="#e8c9e0"/>
+      <stop offset="50%" stop-color="#c7e3d4"/>
+      <stop offset="72%" stop-color="#f0e2b0"/>
+      <stop offset="100%" stop-color="#cfd6da"/>
+    </linearGradient></defs>
+  </svg>`,
+  video: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+    <rect x="30" y="65" width="15" height="20" rx="3" fill="#232323"/>
+    <rect x="22" y="38" width="66" height="30" rx="5" fill="#1c1c1c"/>
+    <rect x="70" y="26" width="28" height="20" rx="4" fill="#131313"/>
+    <rect x="94" y="32" width="8" height="8" fill="#0c0c0c"/>
+    <circle cx="42" cy="53" r="15" fill="#050505"/>
+    <circle cx="42" cy="53" r="10" fill="#2c4f6e"/>
+    <circle cx="42" cy="53" r="4" fill="#0a1a26"/>
+    <circle cx="86" cy="32" r="3" fill="#c0392b"/>
+    <rect x="60" y="30" width="8" height="6" rx="1" fill="#444"/>
+  </svg>`,
+  gift: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+    <g transform="translate(60,52)">
+      <g fill="#3A6BB0">
+        <polygon points="0,-38 8,-10 -8,-10"/>
+        <polygon points="0,38 8,10 -8,10"/>
+        <polygon points="-38,0 -10,8 -10,-8"/>
+        <polygon points="38,0 10,8 10,-8"/>
+        <polygon points="-27,-27 -8,-8 -14,-2"/>
+        <polygon points="27,-27 8,-8 14,-2"/>
+        <polygon points="-27,27 -8,8 -14,2"/>
+        <polygon points="27,27 8,8 14,2"/>
+      </g>
+      <g fill="#2C5490">
+        <polygon points="0,-38 -8,-10 2,-12"/>
+        <polygon points="0,38 -8,10 2,12"/>
+        <polygon points="-38,0 -10,-8 -12,2"/>
+        <polygon points="38,0 10,-8 12,2"/>
+      </g>
+      <circle r="11" fill="#4B7BC0"/>
+      <circle r="11" fill="none" stroke="#2C5490" stroke-width="1.5"/>
+    </g>
+  </svg>`,
+  voice: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+    <rect x="42" y="8" width="36" height="84" rx="9" fill="#c7c8c6"/>
+    <rect x="42" y="8" width="36" height="84" rx="9" fill="none" stroke="#a9aaa7" stroke-width="1"/>
+    <rect x="47" y="16" width="26" height="16" rx="2" fill="#191c22"/>
+    <text x="60" y="27" font-family="monospace" font-size="7" fill="#4ade80" text-anchor="middle">REC</text>
+    <circle cx="60" cy="44" r="6" fill="#c0392b"/>
+    <circle cx="52" cy="58" r="4.5" fill="#8f9090"/>
+    <circle cx="68" cy="58" r="4.5" fill="#8f9090"/>
+    <g fill="#9a9b98">
+      <circle cx="52" cy="74" r="2"/><circle cx="60" cy="74" r="2"/><circle cx="68" cy="74" r="2"/>
+      <circle cx="52" cy="80" r="2"/><circle cx="60" cy="80" r="2"/><circle cx="68" cy="80" r="2"/>
+    </g>
+  </svg>`,
+  drawing: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+    <g transform="rotate(-32 60 50)">
+      <rect x="18" y="45" width="72" height="12" fill="#E7B04B"/>
+      <rect x="18" y="45" width="72" height="4" fill="#f2c569"/>
+      <rect x="18" y="53" width="72" height="4" fill="#c8912f"/>
+      <polygon points="90,45 106,51 90,57" fill="#D9A24A"/>
+      <polygon points="106,51 116,51 110,51" fill="#2b2b2b"/>
+      <polygon points="90,45 84,51 90,57" fill="#f4e6c8"/>
+      <polygon points="84,51 79,51 84,45 84,57" fill="#3a2a1c"/>
+      <rect x="90" y="45" width="6" height="12" fill="#c94b4b"/>
+    </g>
+  </svg>`,
+  location: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+    <g transform="rotate(-6 60 52)">
+      <rect x="14" y="20" width="92" height="64" rx="3" fill="#e9dfc0"/>
+      <rect x="14" y="20" width="92" height="64" rx="3" fill="none" stroke="#cabb8e" stroke-width="1"/>
+      <line x1="45" y1="20" x2="45" y2="84" stroke="#d6c9a0" stroke-width="1.5"/>
+      <line x1="76" y1="20" x2="76" y2="84" stroke="#d6c9a0" stroke-width="1.5"/>
+      <path d="M22,60 Q45,35 66,50 T100,32" stroke="#b0463a" stroke-width="2.5" fill="none"/>
+      <path d="M30,75 Q55,68 85,72" stroke="#7a8f66" stroke-width="2" fill="none" stroke-dasharray="1 5"/>
+      <circle cx="22" cy="60" r="3" fill="#b0463a"/>
+      <circle cx="100" cy="32" r="3" fill="#b0463a"/>
+    </g>
+  </svg>`,
+  coupon: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+    <path d="M14,35 h92 a8,8 0 0 1 0,16 a4,4 0 0 0 0,8 a8,8 0 0 1 0,16 h-92 a8,8 0 0 1 0,-16 a4,4 0 0 0 0,-8 a8,8 0 0 1 0,-16 z" fill="#D9C7A3"/>
+    <line x1="80" y1="35" x2="80" y2="75" stroke="#b8a074" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <text x="45" y="60" font-family="monospace" font-size="16" fill="#7a5a2e" text-anchor="middle">%</text>
+  </svg>`,
+  news: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+    <rect x="16" y="18" width="88" height="64" fill="#EFEAE0"/>
+    <rect x="16" y="18" width="88" height="64" fill="none" stroke="#cfc8b8" stroke-width="1"/>
+    <rect x="24" y="26" width="30" height="20" fill="#c9c2ae"/>
+    <g stroke="#8f8a7a" stroke-width="2">
+      <line x1="60" y1="28" x2="96" y2="28"/><line x1="60" y1="34" x2="96" y2="34"/><line x1="60" y1="40" x2="88" y2="40"/>
+      <line x1="24" y1="52" x2="96" y2="52"/><line x1="24" y1="58" x2="96" y2="58"/><line x1="24" y1="64" x2="80" y2="64"/><line x1="24" y1="70" x2="96" y2="70"/>
+    </g>
+  </svg>`
+};
+
+const BOX_SVG = `<svg viewBox="0 0 220 200" xmlns="http://www.w3.org/2000/svg">
+  <polygon points="110,10 210,55 110,100 10,55" fill="#D9B87C"/>
+  <polygon points="10,55 110,100 110,190 10,145" fill="#C9A465"/>
+  <polygon points="210,55 110,100 110,190 210,145" fill="#B8935A"/>
+  <line x1="110" y1="10" x2="110" y2="100" stroke="#a97f45" stroke-width="2"/>
+  <line x1="10" y1="55" x2="110" y2="100" stroke="#a97f45" stroke-width="1" opacity="0.5"/>
+  <line x1="210" y1="55" x2="110" y2="100" stroke="#8a6c3f" stroke-width="1" opacity="0.5"/>
+  <rect x="68" y="118" width="84" height="42" rx="3" fill="#fff" stroke="#2A2118" stroke-width="2"/>
+  <line x1="68" y1="132" x2="152" y2="132" stroke="#2A2118" stroke-width="1.5"/>
+  <text x="110" y="128" font-family="monospace" font-size="7" fill="#2A2118" text-anchor="middle">DIGITAL CARE PKG</text>
+  <text x="110" y="151" font-family="monospace" font-size="9" fill="#B23A2E" text-anchor="middle">♥ ♥ ♥</text>
+</svg>`;
+
+/* Real, freely-licensed photos (Pexels — free to use, no attribution required)
+   for a more photographic vintage feel. Not every item has one yet; those
+   fall back to the hand-drawn icon above. */
+const ICON_PHOTOS = {
+  note:  'https://images.pexels.com/photos/698327/pexels-photo-698327.jpeg?auto=compress&cs=tinysrgb&h=300&fit=crop&w=400',
+  photo: 'https://images.pexels.com/photos/6112/camera-photography-vintage-photo.jpg?auto=compress&cs=tinysrgb&h=300&fit=crop&w=400',
+  song:  'https://images.pexels.com/photos/18100557/pexels-photo-18100557.jpeg?auto=compress&cs=tinysrgb&h=300&fit=crop&w=400',
+  video: 'https://images.pexels.com/photos/6113/camera-photography-vintage-time.jpg?auto=compress&cs=tinysrgb&h=300&fit=crop&w=400',
+  gift:  'https://images.pexels.com/photos/675970/present-still-life-ribbon-blue-675970.jpeg?auto=compress&cs=tinysrgb&h=300&fit=crop&w=400',
+  voice: 'https://images.pexels.com/photos/3920974/pexels-photo-3920974.jpeg?auto=compress&cs=tinysrgb&h=300&fit=crop&w=400',
+};
+
+function renderIcon(id, emojiFallback){
+  if(ICON_PHOTOS[id]){
+    return `<img src="${ICON_PHOTOS[id]}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:1px;">`;
+  }
+  return ICON_SVGS[id] || emojiFallback;
+}
+
+function supportsWebp(){
+  try{
+    const c = document.createElement('canvas');
+    return c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+  }catch(e){ return false; }
+}
+
+function readImageCompressed(file, maxDim=800, quality=0.7){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let {width,height} = img;
+        if(width > maxDim || height > maxDim){
+          if(width > height){ height = Math.round(height * maxDim/width); width = maxDim; }
+          else { width = Math.round(width * maxDim/height); height = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        canvas.getContext('2d').drawImage(img,0,0,width,height);
+        const format = supportsWebp() ? 'image/webp' : 'image/jpeg';
+        resolve(canvas.toDataURL(format, quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/* --- Real backend: Firestore --- */
+const firebaseConfig = {
+  apiKey: "AIzaSyCGArn4KEd5yFy1urDm7z2TJY1LeD72oZ0",
+  authDomain: "lovablestranger-871b6.firebaseapp.com",
+  projectId: "lovablestranger-871b6",
+  storageBucket: "lovablestranger-871b6.firebasestorage.app",
+  messagingSenderId: "470293278642",
+  appId: "1:470293278642:web:d046c847a4da59c564beab"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+function randomKey(len=8){
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let out = '';
+  for(let i=0;i<len;i++) out += chars[Math.floor(Math.random()*chars.length)];
+  return out;
+}
+
+/* Saves the parcel to Firestore under a short random ID and returns that ID.
+   The shared link only ever carries this ID — never the parcel itself —
+   so links stay short and unique no matter how big the parcel is. */
+async function saveParcelRemote(data){
+  const id = randomKey();
+  await db.collection('parcels').doc(id).set({
+    payload: JSON.stringify(data),
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+  return id;
+}
+async function loadParcelRemote(id){
+  const doc = await db.collection('parcels').doc(id).get();
+  if(!doc.exists) return null;
+  try{ return JSON.parse(doc.data().payload); }catch(e){ return null; }
+}
+
+/* Legacy links (from before the Firestore backend existed) embedded the
+   whole parcel in the URL hash via LZString — keep decoding those so old
+   shared links don't break. */
+function decodeParcel(str){
+  try{
+    const json = LZString.decompressFromEncodedURIComponent(str);
+    return json ? JSON.parse(json) : null;
+  }catch(e){ return null; }
+}
+function escapeHtml(str){ const d=document.createElement('div'); d.textContent=str||''; return d.innerHTML; }
+function formatBytes(n){
+  if(n < 1024) return n + ' B';
+  if(n < 1024*1024) return (n/1024).toFixed(0) + ' KB';
+  return (n/(1024*1024)).toFixed(1) + ' MB';
+}
+
+/* modal shell shared between the builder (add/edit) and the recipient (view-only) */
+function closeModalOverlay(){
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+document.getElementById('modalClose').addEventListener('click', closeModalOverlay);
+document.getElementById('modalCancelBtn').addEventListener('click', closeModalOverlay);
+
+const app = document.getElementById('app');
+const hash = window.location.hash.replace('#','');
+
+if(hash.startsWith('p=')){
+  const id = hash.slice(2);
+  app.innerHTML = `<div class="card"><p class="sub mono" style="margin:40px 0;text-align:center;">opening your parcel...</p></div>`;
+  loadParcelRemote(id)
+    .then(data => data ? renderOpened(data) : renderMissing())
+    .catch(() => {
+      app.innerHTML = `<div class="card"><h1 class="mono">couldn't reach the mailroom</h1><p class="sub">check your connection and try opening the link again.</p></div>`;
+    });
+} else if(hash){
+  const data = decodeParcel(hash);
+  data ? renderOpened(data) : renderMissing();
+} else {
+  renderBuilder();
+}
+
+/* ---------------- BUILDER: step 1 — to/from ---------------- */
+function renderBuilder(){
+  renderStepToFrom();
+}
+
+function renderStepToFrom(){
+  app.innerHTML = `
+    <div class="label">
+      <div class="label-head mono">DIGITAL CARE PACKAGE</div>
+      <div class="label-body">
+        <div class="stamp">to be delivered<br>with care</div>
+        <div class="label-row">
+          <div class="tag">TO:</div>
+          <input type="text" id="toField" placeholder="cutie">
+        </div>
+        <div class="label-row">
+          <div class="tag">FROM:</div>
+          <input type="text" id="fromField" placeholder="bestie">
+        </div>
+      </div>
+      <div class="barcode"><div class="bars"></div><div class="num mono">9405 5118 9956 1891</div></div>
+    </div>
+    <div class="card">
+      <p class="sub" style="margin-top:0;">let's get this little parcel started</p>
+      <button class="next-btn" id="toFromNext">Continue</button>
+    </div>
+  `;
+  document.getElementById('toFromNext').addEventListener('click', ()=>{
+    const to = document.getElementById('toField').value.trim() || 'you';
+    const from = document.getElementById('fromField').value.trim() || 'a friend';
+    renderStepItems(to, from);
+  });
+}
+
+/* ---------------- BUILDER: step 2 — pick items ---------------- */
+function renderStepItems(to, from){
+  const cart = {}; // id -> content
+
+  app.innerHTML = `
+    <div class="card">
+      <h1 class="mono">A LITTLE BOX OF GOODIES</h1>
+      <p class="sub">est. for sending a little care</p>
+      <div class="stampline mono">things to tuck inside</div>
+      <div class="tableline mono"><span>ITEM</span><span>ADD</span></div>
+      <div class="goodies" id="goodiesGrid"></div>
+
+      <div class="cart-title mono"><span>IN CART</span><span>QTY</span></div>
+      <ul class="cart-list" id="cartList"></ul>
+      <p class="cart-empty" id="cartEmpty">nothing tucked in yet</p>
+
+      <button class="next-btn" id="nextBtn" disabled>Continue to Checkout</button>
+    </div>
+  `;
+
+  const grid = document.getElementById('goodiesGrid');
+  ITEM_TYPES.forEach(t=>{
+    const el = document.createElement('div');
+    el.className = 'goodie';
+    el.id = 'goodie-'+t.id;
+    el.innerHTML = `<div class="icon">${renderIcon(t.id, t.icon)}</div><div class="name">${t.name}</div>`;
+    el.addEventListener('click', ()=> openAddModal(t));
+    grid.appendChild(el);
+  });
+
+  function openAddModal(t){
+    document.getElementById('modalActions').style.display = 'flex';
+    const overlay = document.getElementById('modalOverlay');
+    document.getElementById('modalTitle').textContent = 'ADD ' + t.name.toUpperCase();
+    const body = document.getElementById('modalBody');
+    const existing = cart[t.id] || '';
+    let pendingFileData = null;
+
+    if(t.field === 'textarea'){
+      body.innerHTML = `<label>${t.name}</label><textarea id="modalInput" placeholder="${t.placeholder}">${escapeHtml(existing)}</textarea>`;
+
+    } else if(t.field === 'text'){
+      body.innerHTML = `<label>${t.name}</label><input type="text" id="modalInput" placeholder="${t.placeholder}" value="${escapeHtml(existing)}">`;
+
+    } else if(t.field === 'giftCombo'){
+      const ex = (existing && typeof existing === 'object') ? existing : {link:'', note:''};
+      body.innerHTML = `
+        <label>Gift (link or description)</label>
+        <input type="text" id="modalInput" placeholder="what's the gift?" value="${escapeHtml(ex.link)}">
+        <label>Add a note (optional)</label>
+        <textarea id="modalGiftNote" placeholder="say something about it...">${escapeHtml(ex.note)}</textarea>
+      `;
+
+    } else if(t.field === 'songCombo'){
+      const ex = (existing && typeof existing === 'object') ? existing : {link:'', title:''};
+      body.innerHTML = `
+        <label>Song link (Spotify, Apple Music, YouTube Music...)</label>
+        <input type="text" id="modalInput" placeholder="https://open.spotify.com/track/...">
+        <label>Title</label>
+        <input type="text" id="modalSongTitle" placeholder="song title (optional)" value="${escapeHtml(ex.title)}">
+      `;
+      document.getElementById('modalInput').value = ex.link;
+
+    } else if(t.field === 'videoCombo'){
+      const ex = (existing && typeof existing === 'object') ? existing : {link:'', caption:''};
+      body.innerHTML = `
+        <label>Video link (YouTube, Vimeo...)</label>
+        <input type="text" id="modalInput" placeholder="https://youtube.com/watch?v=...">
+        <label>Caption</label>
+        <input type="text" id="modalCaption" placeholder="caption (optional)" value="${escapeHtml(ex.caption)}">
+      `;
+      document.getElementById('modalInput').value = ex.link;
+
+    } else if(t.field === 'photoCombo'){
+      const ex = (existing && typeof existing === 'object') ? existing : null;
+      pendingFileData = ex;
+      body.innerHTML = `
+        <label>Photo</label>
+        <input type="file" id="modalFile" accept="image/*">
+        <p style="font-size:11px;color:var(--grey);margin:6px 0 14px;">Max file size: 5MB</p>
+        <div id="modalPreview">${ex ? `<img src="${ex.data}" style="max-width:100%;border-radius:6px;">` : ''}</div>
+        <label style="margin-top:14px;">Caption</label>
+        <input type="text" id="modalCaption" placeholder="caption (optional)" value="${ex ? escapeHtml(ex.caption||'') : ''}">
+      `;
+      document.getElementById('modalFile').addEventListener('change', async (e)=>{
+        const file = e.target.files[0];
+        if(!file) return;
+        const preview = document.getElementById('modalPreview');
+        if(file.size > 5*1024*1024){
+          preview.innerHTML = `that file is ${formatBytes(file.size)} — please choose one under 5MB`;
+          pendingFileData = null;
+          return;
+        }
+        preview.innerHTML = 'loading...';
+        try{
+          const compressed = await readImageCompressed(file);
+          pendingFileData = {data: compressed, caption: ''};
+          preview.innerHTML = `<img src="${compressed}" style="max-width:100%;border-radius:6px;">`;
+        }catch(err){
+          preview.innerHTML = 'could not load that image';
+          pendingFileData = null;
+        }
+      });
+
+    } else if(t.field === 'record'){
+      const ex = (existing && typeof existing === 'object') ? existing : null;
+      pendingFileData = ex;
+      body.innerHTML = `
+        <label>Voice memo</label>
+        <div class="record-track"></div>
+        <button type="button" class="record-btn" id="recordBtn">Record</button>
+        <p id="recordStatus" style="font-size:12px;color:var(--grey);margin:10px 0 16px;">${ex ? 'recorded ✓ ('+ex.duration+'s)' : 'not recorded yet'}</p>
+        <div id="recordPreview">${ex ? `<audio controls src="${ex.data}" style="width:100%;"></audio>` : ''}</div>
+      `;
+      let mediaRecorder, chunks=[], startTime, timerInterval;
+      document.getElementById('recordBtn').addEventListener('click', async ()=>{
+        const btn = document.getElementById('recordBtn');
+        const status = document.getElementById('recordStatus');
+        if(btn.textContent === 'Record'){
+          try{
+            const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+            chunks = [];
+            mediaRecorder = new MediaRecorder(stream);
+            mediaRecorder.ondataavailable = e=> chunks.push(e.data);
+            mediaRecorder.onstop = ()=>{
+              stream.getTracks().forEach(tr=>tr.stop());
+              const blob = new Blob(chunks, {type: mediaRecorder.mimeType || 'audio/webm'});
+              const reader = new FileReader();
+              reader.onload = ()=>{
+                const duration = Math.min(20, Math.round((Date.now()-startTime)/1000));
+                pendingFileData = {data: reader.result, duration};
+                document.getElementById('recordPreview').innerHTML = `<audio controls src="${reader.result}" style="width:100%;"></audio>`;
+                status.textContent = 'recorded ✓ ('+duration+'s)';
+              };
+              reader.readAsDataURL(blob);
+            };
+            mediaRecorder.start();
+            startTime = Date.now();
+            btn.textContent = 'Stop';
+            let elapsed = 0;
+            status.textContent = 'recording... 0s';
+            timerInterval = setInterval(()=>{
+              elapsed++;
+              status.textContent = 'recording... '+elapsed+'s';
+              if(elapsed >= 20){
+                mediaRecorder.stop();
+                clearInterval(timerInterval);
+                btn.textContent = 'Record';
+              }
+            }, 1000);
+          }catch(err){
+            status.textContent = "couldn't access the microphone";
+          }
+        } else {
+          mediaRecorder.stop();
+          clearInterval(timerInterval);
+          btn.textContent = 'Record';
+        }
+      });
+    }
+
+    overlay.classList.add('show');
+
+    document.getElementById('modalAdd').onclick = ()=>{
+      if(t.field === 'photoCombo'){
+        const caption = document.getElementById('modalCaption').value.trim();
+        if(pendingFileData){ cart[t.id] = {...pendingFileData, caption}; }
+        else { delete cart[t.id]; }
+      } else if(t.field === 'record'){
+        if(pendingFileData){ cart[t.id] = pendingFileData; }
+        else { delete cart[t.id]; }
+      } else if(t.field === 'giftCombo'){
+        const link = document.getElementById('modalInput').value.trim();
+        const note = document.getElementById('modalGiftNote').value.trim();
+        if(link || note){ cart[t.id] = {link, note}; }
+        else { delete cart[t.id]; }
+      } else if(t.field === 'songCombo'){
+        const link = document.getElementById('modalInput').value.trim();
+        const title = document.getElementById('modalSongTitle').value.trim();
+        if(link || title){ cart[t.id] = {link, title}; }
+        else { delete cart[t.id]; }
+      } else if(t.field === 'videoCombo'){
+        const link = document.getElementById('modalInput').value.trim();
+        const caption = document.getElementById('modalCaption').value.trim();
+        if(link || caption){ cart[t.id] = {link, caption}; }
+        else { delete cart[t.id]; }
+      } else if(t.field === 'textarea'){
+        // preserve internal blank lines exactly as typed — only trim outer edges
+        const val = document.getElementById('modalInput').value.replace(/^\n+|\n+$/g, '');
+        if(val){ cart[t.id] = val; }
+        else { delete cart[t.id]; }
+      } else {
+        const val = document.getElementById('modalInput').value.trim();
+        if(val){ cart[t.id] = val; }
+        else { delete cart[t.id]; }
+      }
+      updateCartUI();
+      overlay.classList.remove('show');
+    };
+  }
+
+  function updateCartUI(){
+    const list = document.getElementById('cartList');
+    const empty = document.getElementById('cartEmpty');
+    const keys = Object.keys(cart);
+    list.innerHTML = '';
+    ITEM_TYPES.forEach(t=>{
+      document.getElementById('goodie-'+t.id).classList.toggle('added', !!cart[t.id]);
+    });
+    if(keys.length === 0){
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      keys.forEach(id=>{
+        const t = ITEM_TYPES.find(x=>x.id===id);
+        const li = document.createElement('li');
+        li.innerHTML = `<span>${t.icon} ${t.name}</span><span>1</span>`;
+        list.appendChild(li);
+      });
+    }
+    document.getElementById('nextBtn').disabled = keys.length === 0;
+  }
+
+  document.getElementById('nextBtn').addEventListener('click', ()=>{
+    renderCheckout({
+      to, from,
+      items: Object.keys(cart).map(id=>{
+        const t = ITEM_TYPES.find(x=>x.id===id);
+        return {id:t.id, icon:t.icon, name:t.name, content:cart[id]};
+      })
+    });
+  });
+}
+
+/* ---------------- CHECKOUT ---------------- */
+function renderCheckout(data){
+  app.innerHTML = `
+    <div class="card">
+      <h1 class="mono">A LITTLE BOX OF GOODIES</h1>
+      <p class="sub">checkout · share your parcel</p>
+      <div class="stampline mono">send your package</div>
+      <div class="tableline mono"><span>PAY</span><span>THEN GET YOUR LINK</span></div>
+
+      <div class="checkout-actions">
+        <button class="btn-primary" id="generateBtn">Generate Link</button>
+        <button class="btn-secondary" id="previewBtn">Preview</button>
+      </div>
+
+      <div class="link-out" id="linkOut"></div>
+    </div>
+  `;
+
+  document.getElementById('previewBtn').addEventListener('click', ()=>{
+    renderOpened(data, true);
+  });
+
+  document.getElementById('generateBtn').addEventListener('click', async ()=>{
+    const box = document.getElementById('linkOut');
+    box.classList.add('show');
+
+    const docSizeEstimate = JSON.stringify(data).length;
+    const DOC_CAP = 900000; // Firestore documents cap out at 1MiB; leave headroom
+    if(docSizeEstimate > DOC_CAP){
+      const sized = data.items.map(it=>({name:it.name, bytes: JSON.stringify(it.content||'').length})).sort((a,b)=>b.bytes-a.bytes);
+      const biggest = sized[0];
+      box.innerHTML = `
+        <p style="color:var(--red); font-weight:600; margin:0 0 8px;">this parcel is too big to send (${formatBytes(docSizeEstimate)})</p>
+        <p style="margin:0;">try removing or shrinking <strong>${biggest ? escapeHtml(biggest.name) : 'your largest item'}</strong> — photos and voice notes take up the most space.</p>
+      `;
+      return;
+    }
+
+    box.innerHTML = `<p class="mono" style="font-size:12px;color:var(--grey);">sealing your parcel...</p>`;
+
+    let id;
+    try{
+      id = await saveParcelRemote(data);
+    }catch(err){
+      box.innerHTML = `<p style="color:var(--red);">couldn't reach the mailroom to seal your parcel — check your connection and tap Generate Link again.</p>`;
+      return;
+    }
+
+    const url = `${window.location.origin}${window.location.pathname}#p=${id}`;
+
+    box.innerHTML = `
+      <p style="font-size:11px;color:var(--grey);margin:0 0 8px;">your parcel is sealed ✓ — this link is short and unique to it</p>
+      <input type="text" id="linkText" readonly value="${escapeHtml(url)}" style="width:100%; border:1px solid var(--grey); border-radius:6px; padding:10px; font-size:13px; background:#fff; margin-bottom:10px;">
+      <a href="${escapeHtml(url)}" class="next-btn" id="openLinkBtn" style="margin-bottom:10px;">Open Link (test it now)</a>
+      <button class="copy-btn" id="shareBtn" style="margin-bottom:8px;">Share Link</button>
+      <button class="copy-btn" id="copyBtn" style="background:transparent; color:var(--red); border:2px solid var(--red);">Copy Link</button>
+    `;
+
+    document.getElementById('linkText').addEventListener('click', function(){ this.select(); });
+
+    if(navigator.share){
+      document.getElementById('shareBtn').addEventListener('click', ()=>{
+        navigator.share({title:'A Little Box of Goodies', text:'someone packed you a little parcel', url}).catch(()=>{});
+      });
+    } else {
+      document.getElementById('shareBtn').style.display = 'none';
+    }
+
+    document.getElementById('copyBtn').addEventListener('click', async ()=>{
+      const btn = document.getElementById('copyBtn');
+      try{
+        await navigator.clipboard.writeText(url);
+        btn.textContent = 'Copied!';
+      }catch(e){
+        try{
+          const input = document.getElementById('linkText');
+          input.select();
+          input.setSelectionRange(0, url.length);
+          document.execCommand('copy');
+          btn.textContent = 'Copied!';
+        }catch(e2){
+          btn.textContent = 'Tap the box above to select it';
+        }
+      }
+      setTimeout(()=>{ btn.textContent = 'Copy Link'; }, 2000);
+    });
+  });
+}
+
+/* ---------------- RECIPIENT SIDE ---------------- */
+function renderOpened(data, isPreview){
+  renderMailScreen(data, isPreview);
+}
+
+function renderMailScreen(data, isPreview){
+  app.innerHTML = `
+    <div class="box-scene">
+      <div class="box-illustration" id="boxTap">${BOX_SVG}</div>
+      <h1 class="mono">you've got mail</h1>
+      <p class="tap-hint mono" id="tapHint">tap to open</p>
+    </div>
+  `;
+  const open = ()=> renderGoodiesView(data, isPreview);
+  document.getElementById('boxTap').addEventListener('click', open);
+  document.getElementById('tapHint').addEventListener('click', open);
+}
+
+function renderGoodiesView(data, isPreview){
+  const itemsHtml = data.items.map((it, i)=>`
+    <div class="goodie pill-mode" data-idx="${i}">
+      <div class="icon">${renderIcon(it.id, it.icon)}</div>
+      <div class="pill-label">${escapeHtml(it.name)}</div>
+    </div>
+  `).join('');
+
+  app.innerHTML = `
+    <div class="card" style="text-align:center;">
+      <h1 class="mono">your little box of goodies</h1>
+      <p class="sub">from ${escapeHtml(data.from)}, with love</p>
+      <div class="goodies" style="margin-top:26px;">${itemsHtml}</div>
+      ${isPreview
+        ? `<button class="next-btn" id="backBtn" style="margin-top:32px;">Back to Checkout</button>`
+        : `<a href="${window.location.pathname}" class="next-btn" style="margin-top:32px;">Pack your own parcel</a>`}
+    </div>
+  `;
+
+  document.querySelectorAll('.pill-mode').forEach(el=>{
+    el.addEventListener('click', ()=> openViewModal(data.items[el.dataset.idx]));
+  });
+
+  if(isPreview){
+    document.getElementById('backBtn').addEventListener('click', ()=> renderCheckout(data));
+  }
+}
+
+function renderSongEmbed(content){
+  const link = content.link || '';
+  const m = link.match(/open\.spotify\.com\/track\/([a-zA-Z0-9]+)/);
+  if(m){
+    return `
+      <iframe src="https://open.spotify.com/embed/track/${m[1]}" width="100%" height="152"
+        style="border-radius:8px; border:none;" allow="encrypted-media; autoplay; clipboard-write; fullscreen; picture-in-picture"></iframe>
+      ${content.title ? `<p class="view-caption">${escapeHtml(content.title)}</p>` : ''}
+    `;
+  }
+  if(link){
+    return `<a href="${escapeHtml(link)}" target="_blank" rel="noopener" class="link-card">▶ ${content.title ? escapeHtml(content.title) : 'play song'}</a>`;
+  }
+  return `<p class="view-text">${content.title ? escapeHtml(content.title) : 'no song link added'}</p>`;
+}
+
+function openViewModal(it){
+  document.getElementById('modalActions').style.display = 'none';
+  document.getElementById('modalTitle').textContent = it.name.toUpperCase();
+  const body = document.getElementById('modalBody');
+  let html = '';
+
+  if(it.id === 'photo' && it.content && typeof it.content === 'object'){
+    html = `<img src="${it.content.data}" style="max-width:100%;border-radius:6px;">${it.content.caption ? `<p class="view-caption">${escapeHtml(it.content.caption)}</p>` : ''}`;
+  } else if(it.id === 'song' && it.content && typeof it.content === 'object'){
+    html = renderSongEmbed(it.content);
+  } else if(it.id === 'video' && it.content && typeof it.content === 'object'){
+    html = `${it.content.link ? `<a href="${escapeHtml(it.content.link)}" target="_blank" rel="noopener" class="link-card">▶ open video</a>` : ''}${it.content.caption ? `<p class="view-caption">${escapeHtml(it.content.caption)}</p>` : ''}`;
+  } else if(it.id === 'gift' && it.content && typeof it.content === 'object'){
+    html = `${it.content.link ? `<a href="${escapeHtml(it.content.link)}" target="_blank" rel="noopener" class="link-card">🎁 open gift</a>` : ''}${it.content.note ? `<div class="view-text" style="margin-top:12px;">${escapeHtml(it.content.note)}</div>` : ''}`;
+  } else if(it.id === 'voice' && it.content && typeof it.content === 'object'){
+    html = `<audio controls src="${it.content.data}" style="width:100%;"></audio>`;
+  } else {
+    html = `<div class="view-text">${escapeHtml(typeof it.content === 'string' ? it.content : '')}</div>`;
+  }
+
+  body.innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function renderMissing(){
+  app.innerHTML = `
+    <div class="card">
+      <h1 class="mono">hmm, lost in the mail</h1>
+      <p class="sub">this parcel link doesn't exist, or was typed wrong.</p>
+      <button class="next-btn" onclick="window.location.href=window.location.pathname">Pack a new parcel</button>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
